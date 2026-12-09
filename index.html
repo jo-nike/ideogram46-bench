@@ -156,7 +156,7 @@ pre.cap { font: 400 12px/1.5 var(--mono); background: var(--sheet); border: 1px 
 .strip h3 { margin: 0 0 6px; font: 700 14px var(--display); display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .strip h3 small { font: 400 12px var(--mono); color: var(--ink-2); }
 .strip .row { display: flex; gap: 8px; }
-.strip .row .frame { flex: 1 1 0; min-width: 0; }
+.strip .row .frame { flex: none; min-width: 0; }
 .abtbl { margin-top: 14px; }
 .abtbl table { border-collapse: collapse; font: 400 13px var(--mono); }
 .abtbl th, .abtbl td { border-bottom: 1px solid var(--rule); padding: 4px 14px 4px 0; text-align: left; }
@@ -274,9 +274,13 @@ function aspGroup(i) {
   if (Math.abs(r - 1) < 0.01) return "square";
   return r > 1 ? "landscape" : "portrait";
 }
-// A sensitive image is unblurred only when clicked open, or with "reveal all" while inside the F tab.
-// In the overview and other mixes it always shows blurred.
-function isClear(i) { return !i.sensitive || revealed.has(i.id) || (state.revealAll && state.cat === "F"); }
+// A sensitive thumbnail is unblurred only inside the F tab (clicked, or "reveal all"); in the overview and
+// other mixes it always shows blurred. In the viewer it unblurs once clicked.
+function isClear(i, viewer) {
+  if (!i.sensitive) return true;
+  if (state.cat === "F" && (state.revealAll || revealed.has(i.id))) return true;
+  return !!viewer && revealed.has(i.id);
+}
 
 function md(src) {
   const lines = src.split("\n"); let html = "", list = null;
@@ -342,7 +346,7 @@ function frameHTML(i, sized, label) {
   const tag = `<span class="tag"><span>${i.id}</span>${label ? `<span>${i.aspect} · ${i.w}×${i.h}</span>` : ""}${r ? `<span class="sc" data-s="${r.score}">${r.score}</span>` : ""}</span>`;
   const inner = i.thumb ? `<img src="${i.thumb}" alt="${esc(i.sub)}" loading="lazy" decoding="async"${clear ? "" : ' class="blur"'}>` : `<span class="pending">${i.error ? "failed" : "not rendered"}</span>`;
   const veil = i.thumb && !clear ? `<span class="veil">${i.sensitive} · click to reveal</span>` : "";
-  const style = sized ? `flex:${ar * 220} 1 ${ar * 220}px;aspect-ratio:${ar}` : `aspect-ratio:${ar}`;
+  const style = sized ? `flex:${ar * 220} 1 ${ar * 220}px;aspect-ratio:${ar}` : `width:min(calc((100% - 16px) / 3), ${Math.round(320 * ar)}px);aspect-ratio:${ar}`;  // strips: three across, at most 320 px tall
   return `<button class="frame${i.sensitive ? " sens" : ""}" data-id="${i.id}" style="${style}" ${i.img ? "" : "disabled"} title="${esc(i.id + " · " + i.sub + " · " + i.aspect + " · " + i.w + "×" + i.h)}" aria-label="${esc(i.id + " " + i.sub)}">${inner}${veil}${top}${tag}${r && r.standout ? '<span class="star">★</span>' : ""}</button>`;
 }
 
@@ -397,7 +401,7 @@ function captionPanel(i) {
   return { label: "Caption", body: i.magic_caption ? prettyCaption(i.magic_caption) : "(magic-prompt output not recorded)", note: "What the magic prompt wrote from the plain text; this is what the text encoder saw." };
 }
 function showCur() {
-  const i = cur.its[cur.idx], r = i.review, img = $("dImg"), clear = isClear(i);
+  const i = cur.its[cur.idx], r = i.review, img = $("dImg"), clear = isClear(i, true);
   setZoom(false);
   img.classList.toggle("blur", !clear);
   img.src = i.thumb; img.alt = i.sub;
