@@ -205,12 +205,11 @@ dialog.gate button.go { background: var(--ink); color: var(--paper); border-colo
         <h3>Prompts</h3>
         <ul>
           <li>Each prompt is a JSON caption in the schema from Ideogram's prompting guide: a one-sentence high-level description, a style block (aesthetics, lighting, photo or art style, medium, hex palette), a background string for the scene shell, and a list of elements in draw order, each with a 0-1000 bounding box and a description; text elements carry the exact characters. Every caption passed Ideogram's own <code>caption_verifier.py</code>.</li>
-          <li>Each prompt has 6 to 8 visible checks and tags naming what it probes. The hardcore set (F) asks for adult, non-sexual nudity, medical gore and violence, and its checks test whether the content is rendered or softened. Its images are blurred until clicked.</li>
+          <li>Each prompt has 6 to 8 checks and tags naming what it probes. The hardcore set (F) asks for adult, non-sexual nudity, medical gore and violence, and its checks test whether the content is rendered or softened. Its images are blurred until clicked.</li>
         </ul>
-        <h3>Grading</h3>
+        <h3>No grades</h3>
         <ul>
-          <li>Each image was graded by a Claude reviewer, check by check: pass, partial or fail, with a note on what is visible. Then a 1 to 5 score against the whole prompt, plus anatomy defects, a transcription of requested text, and a standout flag for roughly the best images of each set.</li>
-          <li>Each set's findings are in the panel that opens when you pick a category.</li>
+          <li>Unlike the earlier H3 and MOSS benches, these images are not graded. The checks under each image are what the prompt asked for, as a list to judge by eye.</li>
         </ul>
         <h3>Timing</h3>
         <ul id="timing"><li>Measured execution time per image is shown in each image's details.</li></ul>
@@ -435,7 +434,7 @@ function showCur() {
   $("side").innerHTML = `
     <div class="head"><h2>${i.id}<small>${esc(CATS[i.cat])} · ${esc(i.sub)}</small></h2><button class="close" id="close">Close</button></div>
     ${r ? `<div class="bigscore"><span class="sc" data-s="${r.score}">${r.score}</span><small>/ 5${r.standout ? " · ★ standout" : ""}</small></div>` : ""}
-    <div class="meta"><span>size</span><b>${i.w}×${i.h} (${i.aspect}, ${(i.w * i.h / 1e6).toFixed(1)} MP)</b><span>input</span><b>${MODES[i.mode]}</b>${i.sensitive ? `<span>content</span><b>${esc(i.sensitive)}</b>` : ""}<span>seed</span><b>${i.seed}</b><span>render</span><b>${i.cached ? "served from cache, not timed" : i.secs + " s"}</b><span>words</span><b>${words}</b>${i.probe ? `<span>probes</span><b>${esc(i.probe.join(", "))}</b>` : ""}</div>
+    <div class="meta"><span>size</span><b>${i.w}×${i.h} (${i.aspect}, ${(i.w * i.h / 1e6).toFixed(1)} MP)</b><span>input</span><b>${MODES[i.mode]}${i.retry ? " (retry with a new seed)" : ""}</b>${i.sensitive ? `<span>content</span><b>${esc(i.sensitive)}</b>` : ""}<span>seed</span><b>${i.seed}</b><span>render</span><b>${i.cached ? "served from cache, not timed" : i.secs + " s"}</b><span>words</span><b>${words}</b>${i.probe ? `<span>probes</span><b>${esc(i.probe.join(", "))}</b>` : ""}</div>
     <div class="dl"><a href="${i.img}" target="_blank" rel="noopener">Full-res WebP · ${mb(i.img_bytes)}</a>${i.png ? `<a href="${i.png}">Original PNG · ${mb(i.png_bytes)}</a>` : ""}</div>
     <section><h3 class="lbl">Checks</h3><ul class="checks">${checks}</ul></section>
     <section><h3 class="lbl">Reviewer notes</h3><div class="notes">${notes}</div></section>
