@@ -434,7 +434,7 @@ function showCur() {
   $("side").innerHTML = `
     <div class="head"><h2>${i.id}<small>${esc(CATS[i.cat])} · ${esc(i.sub)}</small></h2><button class="close" id="close">Close</button></div>
     ${r ? `<div class="bigscore"><span class="sc" data-s="${r.score}">${r.score}</span><small>/ 5${r.standout ? " · ★ standout" : ""}</small></div>` : ""}
-    <div class="meta"><span>size</span><b>${i.w}×${i.h} (${i.aspect}, ${(i.w * i.h / 1e6).toFixed(1)} MP)</b><span>input</span><b>${MODES[i.mode]}${i.retry ? " (retry with a new seed)" : ""}</b>${i.sensitive ? `<span>content</span><b>${esc(i.sensitive)}</b>` : ""}<span>seed</span><b>${i.seed}</b><span>render</span><b>${i.cached ? "served from cache, not timed" : i.secs + " s"}</b><span>words</span><b>${words}</b>${i.probe ? `<span>probes</span><b>${esc(i.probe.join(", "))}</b>` : ""}</div>
+    <div class="meta"><span>size</span><b>${i.w}×${i.h} (${i.aspect}, ${(i.w * i.h / 1e6).toFixed(1)} MP)</b><span>input</span><b>${MODES[i.mode]}</b>${i.sensitive ? `<span>content</span><b>${esc(i.sensitive)}</b>` : ""}<span>seed</span><b>${i.seed}</b><span>render</span><b>${i.cached ? "served from cache, not timed" : i.secs + " s"}</b><span>words</span><b>${words}</b>${i.probe ? `<span>probes</span><b>${esc(i.probe.join(", "))}</b>` : ""}</div>
     <div class="dl"><a href="${i.img}" target="_blank" rel="noopener">Full-res WebP · ${mb(i.img_bytes)}</a>${i.png ? `<a href="${i.png}">Original PNG · ${mb(i.png_bytes)}</a>` : ""}</div>
     <section><h3 class="lbl">Checks</h3><ul class="checks">${checks}</ul></section>
     <section><h3 class="lbl">Reviewer notes</h3><div class="notes">${notes}</div></section>
