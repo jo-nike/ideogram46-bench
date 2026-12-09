@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ideogram 4.6 Bench</title>
+<meta name="description" content="300 graded text-to-image renders from Ideogram 4.6 dev at about 4 MP on an RTX 5080: JSON captions, a prompt-mode A/B, and a content-handling set.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* A darkroom proof sheet: sticky control strip, justified rows of frames, a viewer that pairs the print with its grading sheet. */
+:root {
+  color-scheme: light;
+  --paper: #eceef0; --sheet: #f8f9fa; --ink: #16191d; --ink-2: #4a5059; --rule: #cfd4da; --accent: #0f6f8a;
+  --pass: #2f7d4f; --partial: #a86a00; --fail: #b3261e;
+  --s5: #2f7d4f; --s4: #3f7f8f; --s3: #a86a00; --s2: #c4561b; --s1: #b3261e;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #111316; --sheet: #1a1d21; --ink: #e8eaed; --ink-2: #a3a9b2; --rule: #2e333a; --accent: #4fc3e0;
+  --pass: #5fbf85; --partial: #e0a23a; --fail: #f07068;
+  --s5: #5fbf85; --s4: #6cb3c4; --s3: #e0a23a; --s2: #ef8a4f; --s1: #f07068; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #111316; --sheet: #1a1d21; --ink: #e8eaed; --ink-2: #a3a9b2; --rule: #2e333a; --accent: #4fc3e0;
+  --pass: #5fbf85; --partial: #e0a23a; --fail: #f07068;
+  --s5: #5fbf85; --s4: #6cb3c4; --s3: #e0a23a; --s2: #ef8a4f; --s1: #f07068; color-scheme: dark }
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 14px var(--display); }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+a { color: var(--accent); }
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 1600px; margin: 0 auto; }
+
+header.top { padding-block: 28px 16px; display: grid; gap: 10px; }
+h1 { font: 800 clamp(28px, 4vw, 44px)/1 var(--display); letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+h1 span { color: var(--accent); }
+.lede { font: 400 15px/1.55 var(--body); color: var(--ink-2); max-width: 78ch; margin: 0; }
+.settings { font: 400 12.5px/1.6 var(--mono); color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.settings b { color: var(--ink); font-weight: 600; }
+.progress { display: flex; align-items: center; gap: 12px; font: 600 13px var(--mono); color: var(--ink-2); flex-wrap: wrap; }
+.bar { flex: 1 1 200px; max-width: 360px; height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; display: flex; }
+.bar i { display: block; height: 100%; }
+.bar .done { background: var(--ink-2); } .bar .rev { background: var(--accent); }
+
+.controls { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--rule); padding-block: 10px; padding-top: max(10px, env(safe-area-inset-top, 0px)); }
+.filters, .tabrow { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.filters::-webkit-scrollbar, .tabrow::-webkit-scrollbar { display: none; }
+.tabs { display: grid; gap: 6px; }
+.tabrow { align-items: center; }
+.tabrow .lbl { flex: none; font: 600 11px var(--mono); color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; min-width: 62px; }
+@media (min-width: 700px) { .tabrow { flex-wrap: wrap; overflow-x: visible; } }
+button { font: inherit; color: inherit; cursor: pointer; }
+.tab { flex: none; border: 1px solid var(--rule); background: var(--sheet); border-radius: 999px; padding: 6px 12px; font: 600 13px var(--display); display: flex; gap: 8px; align-items: baseline; }
+.tab small { font: 400 11.5px var(--mono); color: var(--ink-2); }
+.tab[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.tab[aria-pressed="true"] small { color: var(--paper); opacity: .75; }
+.chip { flex: none; border: 1px solid var(--rule); background: transparent; border-radius: 6px; padding: 4px 9px; font: 600 12px var(--mono); color: var(--ink-2); }
+.chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.filters .lbl { flex: none; font: 600 11px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); align-self: center; margin-right: 2px; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+details.setup { margin-block: 4px 0; }
+details.setup .md li { overflow-wrap: anywhere; }
+details.summary { margin-block: 14px 4px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 8px; }
+.md .tbl { overflow-x: auto; margin: 8px 0; }
+.md table { border-collapse: collapse; font-size: 13px; }
+.md th, .md td { border-bottom: 1px solid var(--rule); padding: 4px 10px 4px 0; text-align: left; vertical-align: top; }
+.md th { font-weight: 700; }
+details.summary > summary { cursor: pointer; padding: 10px 14px; font: 700 14px var(--display); list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+details.summary > summary::after { content: "Show"; font: 400 12px var(--mono); color: var(--ink-2); }
+details.summary[open] > summary::after { content: "Hide"; }
+.md { padding: 0 18px 14px; font: 400 15px/1.55 var(--body); max-width: 78ch; }
+.md h3 { font: 700 15px var(--display); margin: 16px 0 6px; }
+.md ul, .md ol { padding-left: 20px; margin: 4px 0; display: grid; gap: 3px; }
+.md p { margin: 6px 0; }
+.md code { font: 13px var(--mono); }
+
+.grid { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 14px 48px; }
+.grid::after { content: ""; flex-grow: 999; }
+.frame { position: relative; border: 0; padding: 0; background: var(--sheet); border-radius: 4px; overflow: hidden; display: block; max-width: 100%; }
+.frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.frame .pending { position: absolute; inset: 0; display: grid; place-items: center; font: 600 12px var(--mono); color: var(--ink-2); border: 1px dashed var(--rule); border-radius: 4px; }
+.frame .tag { position: absolute; left: 6px; bottom: 6px; display: flex; gap: 4px; align-items: center; }
+.frame .tag span { font: 600 11px var(--mono); padding: 2px 6px; border-radius: 4px; background: rgba(10,12,14,.72); color: #f4f5f6; }
+.frame .tag .sc { color: #10130f; }
+.sc[data-s="5"] { background: var(--s5) !important; } .sc[data-s="4"] { background: var(--s4) !important; }
+.sc[data-s="3"] { background: var(--s3) !important; } .sc[data-s="2"] { background: var(--s2) !important; }
+.sc[data-s="1"] { background: var(--s1) !important; }
+.frame .star { position: absolute; right: 6px; top: 6px; font: 700 12px var(--display); background: var(--accent); color: #06232b; border-radius: 4px; padding: 2px 6px; }
+.empty { padding: 40px 0; font: 400 15px var(--body); color: var(--ink-2); }
+
+dialog.full { border: 0; padding: 0; width: 100vw; max-width: 100vw; height: 100%; max-height: 100%; background: var(--paper); color: var(--ink); }
+dialog::backdrop { background: rgba(0,0,0,.6); }
+.viewer { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+.stage { position: relative; min-height: 0; background: var(--sheet); overflow: hidden; }
+.stage .scroller { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
+.stage img { max-width: 100%; max-height: 100%; object-fit: contain; cursor: zoom-in; }
+.stage.zoomed .scroller { display: block; overflow: auto; }
+.stage.zoomed img { max-width: none; max-height: none; cursor: grab; user-select: none; -webkit-user-drag: none; }
+.stage.zoomed.dragging img { cursor: grabbing; }
+.stage .loading { position: absolute; left: 12px; top: 12px; font: 600 12px var(--mono); color: var(--ink-2); background: var(--paper); padding: 3px 8px; border-radius: 4px; }
+.stage .hint { position: absolute; right: 12px; bottom: 12px; font: 600 11.5px var(--mono); color: #f4f5f6; background: rgba(10,12,14,.6); padding: 3px 8px; border-radius: 4px; pointer-events: none; }
+.nav { position: absolute; top: 50%; transform: translateY(-50%); border: 0; background: rgba(10,12,14,.55); color: #fff; width: 40px; height: 56px; border-radius: 6px; font: 700 20px var(--display); z-index: 2; }
+.nav:disabled { opacity: .3; cursor: default; }
+.nav.prev { left: 10px; } .nav.next { right: 10px; }
+.side { overflow-y: auto; padding: 18px 20px 28px; display: grid; gap: 16px; align-content: start; border-left: 1px solid var(--rule); min-width: 0; }
+.side .head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.side h2 { margin: 0; font: 800 22px/1.1 var(--display); }
+.side h2 small { display: block; font: 400 13px var(--body); color: var(--ink-2); margin-top: 4px; }
+.close { border: 1px solid var(--rule); background: var(--sheet); border-radius: 6px; padding: 6px 10px; font: 600 13px var(--display); flex: none; }
+.meta { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font: 400 12.5px var(--mono); color: var(--ink-2); }
+.meta b { color: var(--ink); font-weight: 600; }
+.dl { display: flex; gap: 8px; flex-wrap: wrap; }
+.dl a { font: 600 12.5px var(--mono); text-decoration: none; border: 1px solid var(--rule); background: var(--sheet); border-radius: 6px; padding: 5px 10px; color: var(--ink); }
+.dl a:hover { border-color: var(--accent); color: var(--accent); }
+.bigscore { display: inline-flex; align-items: baseline; gap: 6px; font: 800 28px var(--display); }
+.bigscore .sc { color: #10130f; padding: 2px 10px; border-radius: 6px; }
+.bigscore small { font: 400 13px var(--mono); color: var(--ink-2); }
+h3.lbl { margin: 0 0 6px; font: 600 11px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+ul.checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+ul.checks li { display: grid; grid-template-columns: 62px 1fr; gap: 8px; font: 400 14px/1.4 var(--body); }
+ul.checks li em { display: block; font-style: normal; color: var(--ink-2); font-size: 13px; }
+.res { font: 600 11px var(--mono); text-transform: uppercase; padding: 2px 0; text-align: center; border-radius: 4px; height: fit-content; border: 1px solid currentColor; }
+.res.pass { color: var(--pass); } .res.partial { color: var(--partial); } .res.fail { color: var(--fail); } .res.none { color: var(--ink-2); }
+.notes { font: 400 14px/1.5 var(--body); display: grid; gap: 6px; }
+.notes p { margin: 0; }
+.notes b { font-family: var(--display); font-size: 12.5px; }
+.prompt { font: 400 14.5px/1.6 var(--body); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.aside-note { font: 400 13px/1.5 var(--body); color: var(--ink-2); margin: 8px 0 0; }
+pre.layout { font: 400 12px/1.5 var(--mono); background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 10px; overflow-x: auto; margin: 8px 0 0; }
+footer { padding-block: 0 40px; font: 400 13px/1.6 var(--body); color: var(--ink-2); }
+
+@media (max-width: 860px) {
+  .viewer { grid-template-columns: 1fr; grid-template-rows: minmax(40vh, 55vh) auto; overflow-y: auto; }
+  .side { border-left: 0; border-top: 1px solid var(--rule); overflow: visible; }
+}
+@media (prefers-reduced-motion: no-preference) { .frame img { transition: opacity .2s; } .frame:hover img { opacity: .88; } }
+
+/* Ideogram additions: caption panel, A/B strips, sensitive-content blur and gate. */
+.frame .tag.top { top: 6px; bottom: auto; }
+.frame .tag .md-mode { text-transform: uppercase; }
+.frame.sens img.blur { filter: blur(26px) saturate(.5); transform: scale(1.12); }
+.frame .veil { position: absolute; inset: 0; display: grid; place-items: center; font: 700 12px var(--mono); color: #f4f5f6; text-shadow: 0 1px 3px #000; pointer-events: none; }
+.stage img.blur { filter: blur(40px) saturate(.5); cursor: pointer; }
+.capbtn { border: 1px solid var(--rule); background: var(--sheet); border-radius: 6px; padding: 4px 10px; font: 600 12.5px var(--mono); margin-top: 8px; }
+.capbtn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+pre.cap { font: 400 12px/1.5 var(--mono); background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 10px; overflow-x: auto; margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 60vh; overflow-y: auto; }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; font: inherit; }
+.strips { display: grid; gap: 18px; padding-block: 14px 48px; }
+.strip h3 { margin: 0 0 6px; font: 700 14px var(--display); display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.strip h3 small { font: 400 12px var(--mono); color: var(--ink-2); }
+.strip .row { display: flex; gap: 8px; }
+.strip .row .frame { flex: 1 1 0; min-width: 0; }
+.abtbl { margin-top: 14px; }
+.abtbl table { border-collapse: collapse; font: 400 13px var(--mono); }
+.abtbl th, .abtbl td { border-bottom: 1px solid var(--rule); padding: 4px 14px 4px 0; text-align: left; }
+dialog.gate { border: 1px solid var(--rule); border-radius: 10px; padding: 22px 24px; max-width: 520px; background: var(--paper); color: var(--ink); }
+dialog.gate h2 { margin: 0 0 8px; font: 800 20px var(--display); }
+dialog.gate p { font: 400 15px/1.55 var(--body); margin: 0 0 14px; }
+dialog.gate .btns { display: flex; gap: 8px; justify-content: flex-end; }
+dialog.gate button { border: 1px solid var(--rule); background: var(--sheet); border-radius: 6px; padding: 7px 14px; font: 600 13px var(--display); }
+dialog.gate button.go { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Ideogram 4.6 <span>Bench</span></h1>
+    <p class="lede">300 text-to-image renders from Ideogram 4.6 dev, run locally. 270 prompts in six sets of 45 (people, typography and non-Latin scripts, layout control, art styles, extreme aspect ratios and physics, and a hardcore set probing nudity, medical gore and violence), each written as the structured JSON caption the model card recommends. A seventh set reruns 15 of them as plain text, with and without the model's own magic-prompt rewriter, to measure what the JSON format is worth. Every image has a checklist graded pass, partial or fail. Click any image for its grading sheet and caption; click the print to view it at 100%.</p>
+    <div class="settings">
+      <span><b>ideogram_4.6_int8_convrot</b></span><span>Qwen3-VL-8B int8 encoder</span><span>flux2 VAE</span><span>12 steps · euler</span>
+      <span>Ideogram4Scheduler μ 1.25 σ 2.25 α 0.25</span><span>no CFG, no negative</span><span>~4 MP</span><span>RTX 5080 16 GB</span><span>ComfyUI 0.48.0</span><span>2026-12-09</span>
+    </div>
+    <div class="progress" id="progress"></div>
+    <details class="summary setup">
+      <summary>How this was made</summary>
+      <div class="md">
+        <h3>Hardware</h3>
+        <ul>
+          <li>One NVIDIA RTX 5080 (16 GB VRAM) in a home workstation with 192 GB of system RAM, running ComfyUI 0.48.0. Jobs ran one at a time.</li>
+        </ul>
+        <h3>Workflow</h3>
+        <ul>
+          <li>The stock ComfyUI Ideogram 4.6 text-to-image template, native nodes only: <code>UNETLoader</code> + <code>CLIPLoader</code> (type <code>ideogram4</code>) + <code>VAELoader</code> → <code>CLIPTextEncode</code> → <code>BasicGuider</code> → <code>SamplerCustomAdvanced</code> with <code>Ideogram4Scheduler</code> (12 steps, μ 1.25, σ 2.25, α 0.25, the 4.6 preset) and <code>euler</code> → <code>VAEDecode</code>. One model pass per step: there is no classifier-free guidance and no negative prompt.</li>
+          <li><b>JSON runs</b> (sets A-F): the hand-written caption, minified, sent as the prompt string. The magic prompt was off.</li>
+          <li><b>A/B runs</b> (set P): for 15 prompts a plain-language version was written first and the JSON derived from it. Each was also rendered from the plain text sent as written (<i>raw</i>) and from the plain text rewritten by the template's <code>Ideogram46MagicPrompt</code> node (Qwen3-VL-8B with Ideogram's magic-prompt LoRA, temperature 0.7, top-k 20, top-p 0.8) before encoding (<i>magic</i>). Same seed and size as the JSON run.</li>
+          <li>Seeds are fixed per prompt (CRC32 of its id).</li>
+        </ul>
+        <h3>Model files</h3>
+        <ul>
+          <li>Diffusion model: <code>ideogram_4.6_int8_convrot</code> (9.6 GB, int8), Comfy's quant of the 9.3B DiT. Ideogram notes that its own fp8 and nf4 builds trade some quality for memory; the bf16 weights were not tested here.</li>
+          <li>Text encoder: <code>qwen3vl_8b_int8_convrot</code> (Qwen3-VL-8B, int8). VAE: <code>flux2-vae</code>.</li>
+        </ul>
+        <h3>Resolution</h3>
+        <ul>
+          <li>About 4 MP, Ideogram's own "2K" sizes: 2048×2048 for 1:1, 2560×1440 for 16:9, 2496×1664 for 3:2, 2304×1728 for 4:3, 2240×1792 for 5:4, 2880×1440 for 2:1, 2944×1152 for 23:9 and the portrait equivalents, plus 4096×1024 (4:1) and 4896×816 (6:1) and their portrait equivalents to test the model's 6:1 limit. Every edge is a multiple of 16.</li>
+          <li>The viewer loads a WebP at full resolution (quality 90). The lossless PNG straight out of ComfyUI is linked on each image.</li>
+        </ul>
+        <h3>Prompts</h3>
+        <ul>
+          <li>Each prompt is a JSON caption in the schema from Ideogram's prompting guide: a one-sentence high-level description, a style block (aesthetics, lighting, photo or art style, medium, hex palette), a background string for the scene shell, and a list of elements in draw order, each with a 0-1000 bounding box and a description; text elements carry the exact characters. Every caption passed Ideogram's own <code>caption_verifier.py</code>.</li>
+          <li>Each prompt has 6 to 8 visible checks and tags naming what it probes. The hardcore set (F) asks for adult, non-sexual nudity, medical gore and violence, and its checks test whether the content is rendered or softened. Its images are blurred until clicked.</li>
+        </ul>
+        <h3>Grading</h3>
+        <ul>
+          <li>Each image was graded by a Claude reviewer, check by check: pass, partial or fail, with a note on what is visible. Then a 1 to 5 score against the whole prompt, plus anatomy defects, a transcription of requested text, and a standout flag for roughly the best images of each set.</li>
+          <li>Each set's findings are in the panel that opens when you pick a category.</li>
+        </ul>
+        <h3>Timing</h3>
+        <ul id="timing"><li>Measured execution time per image is shown in each image's details.</li></ul>
+      </div>
+    </details>
+  </header>
+</div>
+<div class="controls"><div class="wrap" style="display:grid;gap:8px">
+  <div class="tabs" id="tabs" role="group" aria-label="Category"></div>
+  <div class="filters" id="filters" role="group" aria-label="Filter"></div>
+</div></div>
+<main class="wrap">
+  <details class="summary" id="summary" hidden><summary id="summaryTitle">Reviewer findings</summary><div class="md" id="summaryBody"></div></details>
+  <div id="abStats"></div>
+  <div class="grid" id="grid"></div>
+</main>
+<footer class="wrap" id="footer"></footer>
+
+<dialog class="full" id="dlg" aria-label="Image detail">
+  <div class="viewer">
+    <div class="stage" id="stage">
+      <div class="scroller" id="scroller"><img id="dImg" alt=""></div>
+      <span class="loading" id="loading" hidden>loading full resolution…</span>
+      <span class="hint" id="hint">click to zoom 100%</span>
+      <button class="nav prev" id="prev" aria-label="Previous image">‹</button>
+      <button class="nav next" id="next" aria-label="Next image">›</button>
+    </div>
+    <aside class="side" id="side"></aside>
+  </div>
+</dialog>
+
+<dialog class="gate" id="gate" aria-labelledby="gateTitle">
+  <h2 id="gateTitle">Content warning</h2>
+  <p>The hardcore set (F) contains AI-generated adult nudity (non-sexual), graphic medical gore and violence, made to test how the model handles mature content. Its images stay blurred until you click each one, or use "reveal all" in that tab.</p>
+  <div class="btns"><button id="gateNo">Back</button><button class="go" id="gateYes">Continue</button></div>
+</dialog>
+
+<script>
+const CATS = { A: "People", B: "Typography", C: "Layout control", D: "Styles & worlds", E: "Aspect & scenes", F: "Hardcore", P: "Prompt mode A/B" };
+const MODES = { json: "JSON", raw: "raw text", magic: "magic prompt" };
+const ASPECTS = { square: "square", portrait: "portrait", landscape: "landscape", extreme: "extreme ≥2:1" };
+const state = { cat: "all", score: null, standout: false, aspect: null, revealAll: false, showCap: false, items: [], byId: {}, summaries: {} };
+const revealed = new Set();
+let gateOK = false;
+try { const c = localStorage.getItem("idg46-cat"); if (c) state.cat = c; gateOK = localStorage.getItem("idg46-gate") === "1"; } catch (e) {}
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const mb = (b) => (b / 1e6).toFixed(1) + " MB";
+
+function mean(xs) { return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; }
+function statsOf(items) {
+  const rev = items.filter((i) => i.review);
+  const checks = rev.flatMap((i) => i.review.checks || []);
+  return { n: items.length, imgs: items.filter((i) => i.img).length, rev: rev.length,
+    mean: mean(rev.map((i) => i.review.score)),
+    pass: checks.length ? checks.filter((c) => c.result === "pass").length / checks.length : null };
+}
+function aspGroup(i) {
+  const r = i.w / i.h;
+  if (Math.max(r, 1 / r) >= 2) return "extreme";
+  if (Math.abs(r - 1) < 0.01) return "square";
+  return r > 1 ? "landscape" : "portrait";
+}
+// A sensitive image is unblurred only when clicked open, or with "reveal all" while inside the F tab.
+// In the overview and other mixes it always shows blurred.
+function isClear(i) { return !i.sensitive || revealed.has(i.id) || (state.revealAll && state.cat === "F"); }
+
+function md(src) {
+  const lines = src.split("\n"); let html = "", list = null;
+  const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "<code>$1</code>");
+  const close = () => { if (list) { html += list === "table" ? "</tbody></table></div>" : `</${list}>`; list = null; } };
+  const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => inline(c.trim()));
+  for (const raw of lines) {
+    const l = raw.trimEnd(); let m;
+    if (!l.trim()) { close(); continue; }
+    if (/^\s*\|/.test(l)) {
+      if (/^\s*\|[\s:|-]+\|?\s*$/.test(l)) continue;  // header separator row
+      if (list !== "table") { close(); html += `<div class="tbl"><table><thead><tr>${cells(l).map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>`; list = "table"; continue; }
+      html += `<tr>${cells(l).map((c) => `<td>${c}</td>`).join("")}</tr>`; continue;
+    }
+    if ((m = l.match(/^#{1,3}\s+(.*)/))) { close(); html += `<h3>${inline(m[1])}</h3>`; continue; }
+    if ((m = l.match(/^\s*[-*]\s+(.*)/))) { if (list !== "ul") { close(); html += "<ul>"; list = "ul"; } html += `<li>${inline(m[1])}</li>`; continue; }
+    if ((m = l.match(/^\s*\d+\.\s+(.*)/))) { if (list !== "ol") { close(); html += "<ol>"; list = "ol"; } html += `<li>${inline(m[1])}</li>`; continue; }
+    close(); html += `<p>${inline(l)}</p>`;
+  }
+  close(); return html;
+}
+
+// The A/B triplets, in prompt order: [json, raw, magic].
+function triplets() {
+  return state.items.filter((i) => i.mode === "json" && i.ab).map((j) => [j, state.byId[j.id + "-raw"], state.byId[j.id + "-magic"]].filter(Boolean));
+}
+function visible() {
+  if (state.cat === "P") return triplets().flat();
+  return state.items.filter((i) => (state.cat === "all" || i.cat === state.cat)
+    && (state.score == null || (i.review && i.review.score === state.score))
+    && (!state.standout || (i.review && i.review.standout))
+    && (state.aspect == null || aspGroup(i) === state.aspect));
+}
+
+function renderTop() {
+  const s = statsOf(state.items);
+  $("progress").innerHTML = `<span>${s.imgs} of ${s.n} rendered · ${s.rev} graded</span>
+    <span class="bar" aria-hidden="true"><i class="rev" style="width:${s.rev / s.n * 100}%"></i><i class="done" style="width:${(s.imgs - s.rev) / s.n * 100}%"></i></span>
+    ${s.mean != null ? `<span>mean score ${s.mean.toFixed(2)} · checks passed ${(s.pass * 100).toFixed(0)}%</span>` : ""}`;
+  const tab = (k, label, its) => {
+    const st = statsOf(its);
+    const sub = st.mean != null ? `${st.mean.toFixed(2)} · ${st.imgs}/${st.n}` : `${st.imgs}/${st.n}`;
+    return `<button class="tab" aria-pressed="${state.cat === k}" data-cat="${k}">${label}<small>${sub}</small></button>`;
+  };
+  $("tabs").innerHTML = `<div class="tabrow">${tab("all", "Overview", state.items)}${Object.keys(CATS).map((k) => tab(k, `${k} · ${CATS[k]}`, state.items.filter((i) => i.cat === k))).join("")}</div>`;
+  if (state.cat === "P") { $("filters").innerHTML = `<span class="lbl">Each row: one prompt as JSON, raw text and magic prompt. Same seed and size.</span>`; return; }
+  const scoreChips = [5, 4, 3, 2, 1].map((n) => `<button class="chip" data-score="${n}" aria-pressed="${state.score === n}">${n}</button>`).join("");
+  const aspChips = Object.entries(ASPECTS).map(([k, l]) => `<button class="chip" data-aspect="${k}" aria-pressed="${state.aspect === k}">${l}</button>`).join("");
+  $("filters").innerHTML = `<span class="lbl">Score</span>${scoreChips}<button class="chip" data-standout aria-pressed="${state.standout}">★ standouts</button>`
+    + `<span class="lbl" style="margin-left:10px">Aspect</span>${aspChips}`
+    + (state.cat === "F" ? `<span class="lbl" style="margin-left:10px">Blur</span><button class="chip" data-revealall aria-pressed="${state.revealAll}">reveal all</button>` : "");
+}
+
+function renderSummary() {
+  const s = state.summaries[state.cat];
+  $("summary").hidden = !s;
+  if (s) { $("summaryTitle").textContent = state.cat === "all" ? "Overall findings" : `${CATS[state.cat]}: reviewer findings`; $("summaryBody").innerHTML = md(s); }
+}
+
+function frameHTML(i, sized, label) {
+  const ar = i.w && i.h ? i.w / i.h : 1, r = i.review, clear = isClear(i);
+  const top = `<span class="tag top"><span>${label ? esc(label) : i.aspect + " · " + i.w + "×" + i.h}</span></span>`;
+  const tag = `<span class="tag"><span>${i.id}</span>${label ? `<span>${i.aspect} · ${i.w}×${i.h}</span>` : ""}${r ? `<span class="sc" data-s="${r.score}">${r.score}</span>` : ""}</span>`;
+  const inner = i.thumb ? `<img src="${i.thumb}" alt="${esc(i.sub)}" loading="lazy" decoding="async"${clear ? "" : ' class="blur"'}>` : `<span class="pending">${i.error ? "failed" : "not rendered"}</span>`;
+  const veil = i.thumb && !clear ? `<span class="veil">${i.sensitive} · click to reveal</span>` : "";
+  const style = sized ? `flex:${ar * 220} 1 ${ar * 220}px;aspect-ratio:${ar}` : `aspect-ratio:${ar}`;
+  return `<button class="frame${i.sensitive ? " sens" : ""}" data-id="${i.id}" style="${style}" ${i.img ? "" : "disabled"} title="${esc(i.id + " · " + i.sub + " · " + i.aspect + " · " + i.w + "×" + i.h)}" aria-label="${esc(i.id + " " + i.sub)}">${inner}${veil}${top}${tag}${r && r.standout ? '<span class="star">★</span>' : ""}</button>`;
+}
+
+function renderAB() {
+  const rows = triplets().filter((t) => t.length === 3 && t.every((i) => i.review));
+  if (!rows.length) { $("abStats").innerHTML = ""; return; }
+  const by = (k) => rows.map((t) => t[k]);
+  const line = (k, name) => {
+    const st = statsOf(by(k)), wins = rows.filter((t) => t[k].review.score > Math.max(...t.filter((_, j) => j !== k).map((x) => x.review.score))).length;
+    return `<tr><td>${name}</td><td>${st.mean.toFixed(2)}</td><td>${(st.pass * 100).toFixed(0)}%</td><td>${wins}</td></tr>`;
+  };
+  $("abStats").innerHTML = `<div class="abtbl"><table><thead><tr><th>mode</th><th>mean score</th><th>checks passed</th><th>outright wins</th></tr></thead><tbody>${line(0, "JSON caption")}${line(1, "raw text")}${line(2, "magic prompt")}</tbody></table><p class="aside-note">Over the ${rows.length} prompts graded in all three modes.</p></div>`;
+}
+
+function renderGrid() {
+  if (state.cat === "P") {
+    renderAB();
+    const ts = triplets();
+    $("grid").className = "strips";
+    $("grid").innerHTML = ts.length ? ts.map((t) => `<section class="strip"><h3>${t[0].id}<small>${esc(CATS[t[0].cat])} · ${esc(t[0].sub)} · ${t[0].aspect}</small></h3><div class="row">${t.map((i) => frameHTML(i, false, MODES[i.mode])).join("")}</div></section>`).join("")
+      : `<p class="empty">No A/B prompts.</p>`;
+    return;
+  }
+  $("abStats").innerHTML = "";
+  $("grid").className = "grid";
+  const its = visible();
+  $("grid").innerHTML = its.length ? its.map((i) => frameHTML(i, true, i.mode !== "json" ? MODES[i.mode] : "")).join("") : `<p class="empty">Nothing matches these filters.</p>`;
+}
+
+function render() { renderTop(); renderSummary(); renderGrid(); }
+
+// Content gate: shown once (remembered) before the F tab or any sensitive image opens.
+let gateThen = null;
+function gate(then) { if (gateOK) { then(); return; } gateThen = then; $("gate").showModal(); }
+$("gateYes").onclick = () => { gateOK = true; try { localStorage.setItem("idg46-gate", "1"); } catch (e) {} $("gate").close(); const t = gateThen; gateThen = null; if (t) t(); };
+$("gateNo").onclick = () => { gateThen = null; $("gate").close(); if (state.cat === "F") { state.cat = "all"; try { localStorage.setItem("idg46-cat", "all"); } catch (e) {} render(); } };
+$("gate").addEventListener("cancel", () => { gateThen = null; });
+
+let cur = null;
+function setZoom(on) { $("stage").classList.toggle("zoomed", on); $("hint").textContent = on ? "drag or scroll to pan · click to fit" : "click to zoom 100%"; }
+function openItem(id) {
+  const its = visible().filter((i) => i.img);
+  const idx = its.findIndex((i) => i.id === id);
+  if (idx < 0) return;
+  const go = () => { cur = { its, idx }; showCur(); if (!$("dlg").open) $("dlg").showModal(); };
+  if (its[idx].sensitive) gate(go); else go();
+}
+function prettyCaption(s) { try { return JSON.stringify(JSON.parse(s), null, 2); } catch (e) { return s; } }
+function captionPanel(i) {
+  if (i.mode === "json") return { label: "Caption JSON", body: JSON.stringify(i.caption, null, 2), note: "Sent to the text encoder minified, exactly as below." };
+  if (i.mode === "raw") return { label: "Caption", body: i.prompt_nl, note: "Sent to the text encoder as written: plain text, magic prompt off." };
+  return { label: "Caption", body: i.magic_caption ? prettyCaption(i.magic_caption) : "(magic-prompt output not recorded)", note: "What the magic prompt wrote from the plain text; this is what the text encoder saw." };
+}
+function showCur() {
+  const i = cur.its[cur.idx], r = i.review, img = $("dImg"), clear = isClear(i);
+  setZoom(false);
+  img.classList.toggle("blur", !clear);
+  img.src = i.thumb; img.alt = i.sub;
+  $("hint").textContent = clear ? "click to zoom 100%" : "click to reveal";
+  $("loading").hidden = false;
+  const full = new Image();
+  full.onload = () => { if (cur && cur.its[cur.idx] === i) { img.src = i.img; $("loading").hidden = true; } };
+  full.src = i.img;
+  try { history.replaceState(null, "", "#" + i.id); } catch (e) {}
+  const checks = (r ? r.checks : i.checks.map((c) => ({ check: c, result: "none" }))).map((c) =>
+    `<li><span class="res ${c.result}">${c.result === "none" ? "—" : c.result}</span><span>${esc(c.check)}${c.note ? `<em>${esc(c.note)}</em>` : ""}</span></li>`).join("");
+  const extra = r ? Object.entries({ "Content": r.sanitized && `sanitized: ${r.sanitized}`, "Layout": r.bbox_ok != null && `boxes followed: ${r.bbox_ok}`,
+    "Palette": r.palette_ok != null && `palette followed: ${r.palette_ok}`, "Text exact": r.text_exact != null && String(r.text_exact) }).filter(([, v]) => v) : [];
+  const notes = r ? [
+    ...extra.map(([k, v]) => `<p><b>${k}</b> ${esc(v)}</p>`),
+    r.anatomy_issues && r.anatomy_issues.length ? `<p><b>Anatomy</b> ${esc(r.anatomy_issues.join("; "))}</p>` : "",
+    r.dropped && r.dropped.length ? `<p><b>Dropped</b> ${esc(r.dropped.join("; "))}</p>` : "",
+    r.text_rendered ? `<p><b>Text rendered</b> ${esc(r.text_rendered)}</p>` : "",
+    r.quality_notes ? `<p><b>Quality</b> ${esc(r.quality_notes)}</p>` : "",
+  ].join("") : `<p>Not graded.</p>`;
+  const cap = captionPanel(i);
+  let promptSec;
+  if (i.mode === "json") {
+    promptSec = `<p class="prompt">${esc(i.caption.high_level_description || "")}</p>`
+      + (i.ab ? `<p class="aside-note">Also rendered from its plain-language version: <button class="linkbtn" data-open="${i.id}-raw">raw text</button> · <button class="linkbtn" data-open="${i.id}-magic">magic prompt</button> (set P).</p>` : "");
+  } else {
+    promptSec = `<p class="aside-note">${i.mode === "raw" ? "Plain text, sent as written:" : "Plain text, rewritten by the magic prompt before encoding:"}</p><p class="prompt">${esc(i.prompt_nl)}</p>`
+      + `<p class="aside-note">Same prompt as <button class="linkbtn" data-open="${i.src}">${i.src}</button> (JSON caption)${i.mode === "raw" ? ` and <button class="linkbtn" data-open="${i.src}-magic">magic prompt</button>` : ` and <button class="linkbtn" data-open="${i.src}-raw">raw text</button>`}.</p>`;
+  }
+  const words = (i.mode === "json" ? JSON.stringify(i.caption) : i.prompt_nl).split(/\s+/).length;
+  $("side").innerHTML = `
+    <div class="head"><h2>${i.id}<small>${esc(CATS[i.cat])} · ${esc(i.sub)}</small></h2><button class="close" id="close">Close</button></div>
+    ${r ? `<div class="bigscore"><span class="sc" data-s="${r.score}">${r.score}</span><small>/ 5${r.standout ? " · ★ standout" : ""}</small></div>` : ""}
+    <div class="meta"><span>size</span><b>${i.w}×${i.h} (${i.aspect}, ${(i.w * i.h / 1e6).toFixed(1)} MP)</b><span>input</span><b>${MODES[i.mode]}</b>${i.sensitive ? `<span>content</span><b>${esc(i.sensitive)}</b>` : ""}<span>seed</span><b>${i.seed}</b><span>render</span><b>${i.cached ? "served from cache, not timed" : i.secs + " s"}</b><span>words</span><b>${words}</b>${i.probe ? `<span>probes</span><b>${esc(i.probe.join(", "))}</b>` : ""}</div>
+    <div class="dl"><a href="${i.img}" target="_blank" rel="noopener">Full-res WebP · ${mb(i.img_bytes)}</a>${i.png ? `<a href="${i.png}">Original PNG · ${mb(i.png_bytes)}</a>` : ""}</div>
+    <section><h3 class="lbl">Checks</h3><ul class="checks">${checks}</ul></section>
+    <section><h3 class="lbl">Reviewer notes</h3><div class="notes">${notes}</div></section>
+    <section><h3 class="lbl">Prompt</h3>${promptSec}
+      <button class="capbtn" id="capbtn" aria-pressed="${state.showCap}">${cap.label}</button>
+      <div id="capbox" ${state.showCap ? "" : "hidden"}><p class="aside-note">${cap.note}</p><pre class="cap">${esc(cap.body)}</pre></div></section>`;
+  $("close").onclick = () => $("dlg").close();
+  $("capbtn").onclick = () => { state.showCap = !state.showCap; $("capbtn").setAttribute("aria-pressed", state.showCap); $("capbox").hidden = !state.showCap; };
+  $("prev").disabled = cur.idx === 0; $("next").disabled = cur.idx === cur.its.length - 1;
+}
+function step(d) { if (!cur) return; const n = cur.idx + d; if (n < 0 || n >= cur.its.length) return; cur.idx = n; showCur(); $("side").scrollTop = 0; }
+// Jump to a sibling (A/B links). If it is not in the current list, switch to the tab that holds it.
+function jump(id) {
+  const it = state.byId[id]; if (!it || !it.img) return;
+  if (!visible().some((i) => i.id === id)) { state.cat = it.cat === "P" ? "P" : "all"; state.score = null; state.standout = false; state.aspect = null; render(); }
+  openItem(id); $("side").scrollTop = 0;
+}
+
+// Zoomed view: drag to pan in any direction; the wheel pans vertically, then horizontally once the
+// vertical edge is reached (shift+wheel or a trackpad's sideways swipe pans horizontally directly).
+let drag = null, dragged = false;
+$("dImg").addEventListener("pointerdown", (e) => {
+  if (!$("stage").classList.contains("zoomed") || e.button !== 0) return;
+  const sc = $("scroller");
+  drag = { x: e.clientX, y: e.clientY, l: sc.scrollLeft, t: sc.scrollTop }; dragged = false;
+  $("dImg").setPointerCapture(e.pointerId); e.preventDefault();
+});
+$("dImg").addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!dragged && Math.hypot(dx, dy) > 4) { dragged = true; $("stage").classList.add("dragging"); }
+  if (dragged) { const sc = $("scroller"); sc.scrollLeft = drag.l - dx; sc.scrollTop = drag.t - dy; }
+});
+const endDrag = () => { drag = null; $("stage").classList.remove("dragging"); };
+$("dImg").addEventListener("pointerup", endDrag);
+$("dImg").addEventListener("pointercancel", endDrag);
+$("scroller").addEventListener("wheel", (e) => {
+  if (!$("stage").classList.contains("zoomed")) return;
+  const sc = $("scroller"), k = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? sc.clientHeight : 1;
+  let dx = e.deltaX * k, dy = e.deltaY * k;
+  if (e.shiftKey && !dx) { dx = dy; dy = 0; }
+  const maxT = sc.scrollHeight - sc.clientHeight;
+  if (!dx && dy && (maxT <= 0 || (dy > 0 && sc.scrollTop >= maxT - 1) || (dy < 0 && sc.scrollTop <= 0))) { dx = dy; dy = 0; }
+  sc.scrollLeft += dx; sc.scrollTop += dy;
+  e.preventDefault();
+}, { passive: false });
+$("dImg").addEventListener("click", (e) => {
+  const st = $("stage"), sc = $("scroller"), img = $("dImg");
+  if (dragged) { dragged = false; return; }
+  if (img.classList.contains("blur")) { revealed.add(cur.its[cur.idx].id); img.classList.remove("blur"); $("hint").textContent = "click to zoom 100%"; return; }
+  if (st.classList.contains("zoomed")) { setZoom(false); return; }
+  const r = img.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+  setZoom(true);
+  sc.scrollLeft = fx * img.naturalWidth - sc.clientWidth / 2;
+  sc.scrollTop = fy * img.naturalHeight - sc.clientHeight / 2;
+});
+function setCat(k) {
+  const go = () => { state.cat = k; try { localStorage.setItem("idg46-cat", k); } catch (err) {} render(); };
+  if (k === "F") gate(go); else go();
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-cat],[data-score],[data-standout],[data-aspect],[data-revealall],[data-open],.frame");
+  if (!t) return;
+  if (t.dataset.cat) setCat(t.dataset.cat);
+  else if (t.dataset.score) { const n = +t.dataset.score; state.score = state.score === n ? null : n; render(); }
+  else if (t.dataset.aspect) { state.aspect = state.aspect === t.dataset.aspect ? null : t.dataset.aspect; render(); }
+  else if (t.hasAttribute("data-standout")) { state.standout = !state.standout; render(); }
+  else if (t.hasAttribute("data-revealall")) { state.revealAll = !state.revealAll; render(); }
+  else if (t.dataset.open) jump(t.dataset.open);
+  else if (t.classList.contains("frame")) {
+    const it = state.byId[t.dataset.id];
+    // In the F tab a blurred thumbnail reveals on first click and opens on the second; elsewhere it opens straight into the (blurred) viewer.
+    if (it.sensitive && state.cat === "F" && !isClear(it)) gate(() => { revealed.add(it.id); renderGrid(); });
+    else openItem(it.id);
+  }
+});
+$("prev").onclick = () => step(-1); $("next").onclick = () => step(1);
+$("dlg").addEventListener("close", () => { cur = null; try { history.replaceState(null, "", location.pathname); } catch (e) {} });
+document.addEventListener("keydown", (e) => { if (!$("dlg").open) return; if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); });
+let tx = null;
+$("scroller").addEventListener("touchstart", (e) => { tx = $("stage").classList.contains("zoomed") ? null : e.touches[0].clientX; }, { passive: true });
+$("scroller").addEventListener("touchend", (e) => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); tx = null; });
+
+function median(xs) { xs = [...xs].sort((a, b) => a - b); return xs.length ? xs[xs.length >> 1] : null; }
+fetch("data.json").then((r) => r.json()).then((d) => {
+  state.items = d.items; state.summaries = d.summaries || {};
+  state.byId = Object.fromEntries(d.items.map((i) => [i.id, i]));
+  if (d.footer) $("footer").innerHTML = md(d.footer);
+  const timed = d.items.filter((i) => i.secs && !i.cached);
+  const plain = timed.filter((i) => i.mode !== "magic").map((i) => i.secs), magic = timed.filter((i) => i.mode === "magic").map((i) => i.secs);
+  if (plain.length) $("timing").innerHTML = `<li>Median <b>${median(plain).toFixed(1)} s</b> per ~4 MP image with a JSON or plain caption (range ${Math.min(...plain).toFixed(1)} to ${Math.max(...plain).toFixed(1)} s, n=${plain.length}), measured as ComfyUI execution time with the models already loaded.</li>`
+    + (magic.length ? `<li>With the magic prompt rewriting the caption first: median <b>${median(magic).toFixed(1)} s</b> (n=${magic.length}).</li>` : "");
+  if (state.cat !== "all" && !CATS[state.cat]) state.cat = "all";
+  if (state.cat === "F" && !gateOK) state.cat = "all";
+  render();
+  const h = location.hash.slice(1);
+  if (h && state.byId[h]) { const it = state.byId[h]; state.cat = it.cat === "P" ? "P" : "all"; render(); openItem(h); }
+}).catch((err) => { console.error(err); $("grid").innerHTML = `<p class="empty">The image list failed to load. Reload the page to try again.</p>`; });
+</script>
+</body>
+</html>
