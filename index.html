@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ideogram 4.6 Bench</title>
-<meta name="description" content="300 graded text-to-image renders from Ideogram 4.6 dev at about 4 MP on an RTX 5080: JSON captions, a prompt-mode A/B, and a content-handling set.">
+<meta name="description" content="300 text-to-image renders from Ideogram 4.6 dev at about 4 MP on an RTX 5080: JSON captions, a prompt-mode A/B, and a content-handling set.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-/* A darkroom proof sheet: sticky control strip, justified rows of frames, a viewer that pairs the print with its grading sheet. */
+/* A darkroom proof sheet: sticky control strip, justified rows of frames, a viewer that pairs the print with its prompt. */
 :root {
   color-scheme: light;
   --paper: #eceef0; --sheet: #f8f9fa; --ink: #16191d; --ink-2: #4a5059; --rule: #cfd4da; --accent: #0f6f8a;
@@ -193,7 +193,7 @@ dialog.gate button.go { background: var(--ink); color: var(--paper); border-colo
 <div class="wrap">
   <header class="top">
     <h1>Ideogram 4.6 <span>Bench</span></h1>
-    <p class="lede">300 text-to-image renders from Ideogram 4.6 dev, run locally. 270 prompts in six sets of 45 (people, typography and non-Latin scripts, layout control, art styles, extreme aspect ratios and physics, and a hardcore set probing nudity, medical gore and violence), each written as the structured JSON caption the model card recommends. A seventh set reruns 15 of them as plain text, with and without the model's own magic-prompt rewriter, to measure what the JSON format is worth. Every prompt was also rendered from the full bf16 weights, so int8 and bf16 can be compared image by image. Every image has a checklist graded pass, partial or fail. Click any image for its grading sheet and caption; click the print to view it at 100%.</p>
+    <p class="lede">300 text-to-image renders from Ideogram 4.6 dev, run locally. 270 prompts in six sets of 45 (people, typography and non-Latin scripts, layout control, art styles, extreme aspect ratios and physics, and a hardcore set probing nudity, medical gore and violence), each written as the structured JSON caption the model card recommends. A seventh set reruns 15 of them as plain text, with and without the model's own magic-prompt rewriter, to measure what the JSON format is worth. Every prompt was also rendered from the full bf16 weights, so int8 and bf16 can be compared image by image. Every image comes with the checklist its prompt was written against, ungraded, to judge by eye. Click any image for its checklist and caption; click the print to view it at 100%.</p>
     <div class="settings">
       <span><b>ideogram_4.6_int8_convrot</b></span><span>Qwen3-VL-8B int8 encoder</span><span>flux2 VAE</span><span>12 steps · euler</span>
       <span>Ideogram4Scheduler μ 1.25 σ 2.25 α 0.25</span><span>no CFG, no negative</span><span>~4 MP</span><span>RTX 5080 16 GB</span><span>ComfyUI 0.48.0</span><span>2026-12-09</span>
@@ -347,7 +347,7 @@ function visible() {
 
 function renderTop() {
   const s = statsOf(state.items);
-  $("progress").innerHTML = `<span>${s.imgs} of ${s.n} rendered · ${s.rev} graded</span>
+  $("progress").innerHTML = `<span>${s.imgs} of ${s.n} rendered</span>
     <span class="bar" aria-hidden="true"><i class="rev" style="width:${s.rev / s.n * 100}%"></i><i class="done" style="width:${(s.imgs - s.rev) / s.n * 100}%"></i></span>
     ${s.mean != null ? `<span>mean score ${s.mean.toFixed(2)} · checks passed ${(s.pass * 100).toFixed(0)}%</span>` : ""}`;
   const tab = (k, label, its) => {
