@@ -99,13 +99,29 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .viewer { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
 .stage { position: relative; min-height: 0; background: var(--sheet); overflow: hidden; }
-.stage .scroller { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
-.stage img { max-width: 100%; max-height: 100%; object-fit: contain; cursor: zoom-in; }
-.stage.zoomed .scroller { display: block; overflow: auto; }
-.stage.zoomed img { max-width: none; max-height: none; cursor: grab; user-select: none; -webkit-user-drag: none; }
-.stage.zoomed.dragging img { cursor: grabbing; }
+.panes { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
+.panes.side { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px; background: var(--rule); }
+.pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; display: grid; place-items: center; background: var(--sheet); }
+.pane img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; cursor: zoom-in; }
+.stage.zoomed .pane { display: block; overflow: auto; touch-action: none; }
+.stage.zoomed .pane img { max-width: none; max-height: none; cursor: grab; user-select: none; -webkit-user-drag: none; }
+.stage.zoomed.dragging .pane img { cursor: grabbing; }
+.wipewrap { position: relative; flex: none; }
+.wipewrap img, .stage.zoomed .wipewrap img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; }
+.vlabel { position: absolute; bottom: 12px; z-index: 3; font: 600 12px var(--mono); color: #f4f5f6; background: rgba(10,12,14,.7); padding: 3px 8px; border-radius: 4px; pointer-events: none; }
+.vlabel.l { left: 12px; } .vlabel.r { right: 12px; } .vlabel.mid { left: calc(50% + 12px); }
+.vbar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 4; display: flex; gap: 4px; align-items: center; background: rgba(10,12,14,.6); padding: 4px; border-radius: 8px; }
+.vbar button { border: 0; background: transparent; color: #e8eaed; font: 600 12px var(--mono); padding: 4px 9px; border-radius: 5px; }
+.vbar button[aria-pressed="true"] { background: #f4f5f6; color: #111; }
+.vbar .sep { width: 1px; height: 18px; background: rgba(255,255,255,.3); margin: 0 3px; }
+.vbar .na { color: #e8eaed; font: 400 12px var(--mono); padding: 3px 8px; }
+.divider { position: absolute; top: 0; bottom: 0; width: 0; z-index: 3; }
+.divider::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+.divider .hit { position: absolute; top: 0; bottom: 0; left: -14px; width: 28px; cursor: ew-resize; touch-action: none; }
+.divider .knob { position: absolute; top: 50%; left: -19px; width: 38px; height: 38px; margin-top: -19px; border-radius: 50%; background: #fff; color: #111; display: grid; place-items: center; font: 700 16px var(--display); cursor: ew-resize; touch-action: none; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.divider .knob:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .stage .loading { position: absolute; left: 12px; top: 12px; font: 600 12px var(--mono); color: var(--ink-2); background: var(--paper); padding: 3px 8px; border-radius: 4px; }
-.stage .hint { position: absolute; right: 12px; bottom: 12px; font: 600 11.5px var(--mono); color: #f4f5f6; background: rgba(10,12,14,.6); padding: 3px 8px; border-radius: 4px; pointer-events: none; }
+.stage .hint { position: absolute; right: 12px; bottom: 44px; z-index: 3; font: 600 11.5px var(--mono); color: #f4f5f6; background: rgba(10,12,14,.6); padding: 3px 8px; border-radius: 4px; pointer-events: none; }
 .nav { position: absolute; top: 50%; transform: translateY(-50%); border: 0; background: rgba(10,12,14,.55); color: #fff; width: 40px; height: 56px; border-radius: 6px; font: 700 20px var(--display); z-index: 2; }
 .nav:disabled { opacity: .3; cursor: default; }
 .nav.prev { left: 10px; } .nav.next { right: 10px; }
@@ -157,6 +173,11 @@ pre.cap { font: 400 12px/1.5 var(--mono); background: var(--sheet); border: 1px 
 .strip h3 small { font: 400 12px var(--mono); color: var(--ink-2); }
 .strip .row { display: flex; gap: 8px; }
 .strip .row .frame { flex: none; min-width: 0; }
+.pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 540px), 1fr)); gap: 18px; padding-block: 14px 48px; align-items: start; }
+.pair h3 { margin: 0 0 6px; font: 700 14px var(--display); display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.pair h3 small { font: 400 12px var(--mono); color: var(--ink-2); }
+.pair .row { display: flex; gap: 8px; }
+.pair .row .frame { flex: none; min-width: 0; }
 .abtbl { margin-top: 14px; }
 .abtbl table { border-collapse: collapse; font: 400 13px var(--mono); }
 .abtbl th, .abtbl td { border-bottom: 1px solid var(--rule); padding: 4px 14px 4px 0; text-align: left; }
@@ -172,7 +193,7 @@ dialog.gate button.go { background: var(--ink); color: var(--paper); border-colo
 <div class="wrap">
   <header class="top">
     <h1>Ideogram 4.6 <span>Bench</span></h1>
-    <p class="lede">300 text-to-image renders from Ideogram 4.6 dev, run locally. 270 prompts in six sets of 45 (people, typography and non-Latin scripts, layout control, art styles, extreme aspect ratios and physics, and a hardcore set probing nudity, medical gore and violence), each written as the structured JSON caption the model card recommends. A seventh set reruns 15 of them as plain text, with and without the model's own magic-prompt rewriter, to measure what the JSON format is worth. Every image has a checklist graded pass, partial or fail. Click any image for its grading sheet and caption; click the print to view it at 100%.</p>
+    <p class="lede">300 text-to-image renders from Ideogram 4.6 dev, run locally. 270 prompts in six sets of 45 (people, typography and non-Latin scripts, layout control, art styles, extreme aspect ratios and physics, and a hardcore set probing nudity, medical gore and violence), each written as the structured JSON caption the model card recommends. A seventh set reruns 15 of them as plain text, with and without the model's own magic-prompt rewriter, to measure what the JSON format is worth. Every prompt was also rendered from the full bf16 weights, so int8 and bf16 can be compared image by image. Every image has a checklist graded pass, partial or fail. Click any image for its grading sheet and caption; click the print to view it at 100%.</p>
     <div class="settings">
       <span><b>ideogram_4.6_int8_convrot</b></span><span>Qwen3-VL-8B int8 encoder</span><span>flux2 VAE</span><span>12 steps · euler</span>
       <span>Ideogram4Scheduler μ 1.25 σ 2.25 α 0.25</span><span>no CFG, no negative</span><span>~4 MP</span><span>RTX 5080 16 GB</span><span>ComfyUI 0.48.0</span><span>2026-12-09</span>
@@ -194,7 +215,7 @@ dialog.gate button.go { background: var(--ink); color: var(--paper); border-colo
         </ul>
         <h3>Model files</h3>
         <ul>
-          <li>Diffusion model: <code>ideogram_4.6_int8_convrot</code> (9.6 GB, int8), Comfy's quant of the 9.3B DiT. Ideogram notes that its own fp8 and nf4 builds trade some quality for memory; the bf16 weights were not tested here.</li>
+          <li>Diffusion model: <code>ideogram_4.6_int8_convrot</code> (9.6 GB, int8), Comfy's quant of the 9.3B DiT. Ideogram notes that its own fp8 and nf4 builds trade some quality for memory; the bf16 weights are compared below.</li>
           <li>Text encoder: <code>qwen3vl_8b_int8_convrot</code> (Qwen3-VL-8B, int8). VAE: <code>flux2-vae</code>.</li>
         </ul>
         <h3>Resolution</h3>
@@ -210,6 +231,12 @@ dialog.gate button.go { background: var(--ink); color: var(--paper); border-colo
         <h3>No grades</h3>
         <ul>
           <li>Unlike the earlier H3 and MOSS benches, these images are not graded. The checks under each image are what the prompt asked for, as a list to judge by eye.</li>
+        </ul>
+        <h3>int8 vs bf16</h3>
+        <ul>
+          <li>Every image was rendered a second time with the full-precision weights from <a href="https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy">ideogram-ai/Ideogram-4.6-dev-Comfy</a>: <code>ideogram_4.6_bf16</code> for the DiT and <code>qwen3vl_8b_bf16</code> for the text encoder, with the same graph, seeds and sizes as the int8 run.</li>
+          <li>The 18.6 GB bf16 DiT does not fit in the 5080's 16 GB, so ComfyUI streams part of it from system RAM on every step. That is why the bf16 run takes about 2.2 times as long; it is not a property of the model.</li>
+          <li>In the viewer, the <b>int8 / bf16</b> switch (key <b>B</b>) swaps the image in place at any zoom, so the 100% view flips between the two. <b>Compare</b> (key <b>C</b>) shows them side by side with pan and zoom in sync, or as a wipe with a draggable divider (arrow keys nudge it). The <b>int8 vs bf16</b> tab lists every pair. The bf16 PNGs are not published.</li>
         </ul>
         <h3>Timing</h3>
         <ul id="timing"><li>Measured execution time per image is shown in each image's details.</li></ul>
@@ -231,7 +258,10 @@ dialog.gate button.go { background: var(--ink); color: var(--paper); border-colo
 <dialog class="full" id="dlg" aria-label="Image detail">
   <div class="viewer">
     <div class="stage" id="stage">
-      <div class="scroller" id="scroller"><img id="dImg" alt=""></div>
+      <div class="panes" id="panes"></div>
+      <div class="divider" id="divider" hidden><span class="hit"></span><span class="knob" id="knob" role="slider" tabindex="0" aria-label="Wipe divider: int8 left, bf16 right" aria-valuemin="0" aria-valuemax="100">⇔</span></div>
+      <div class="vbar" id="vbar"></div>
+      <span class="vlabel l" id="lblL"></span><span class="vlabel r" id="lblR" hidden></span>
       <span class="loading" id="loading" hidden>loading full resolution…</span>
       <span class="hint" id="hint">click to zoom 100%</span>
       <button class="nav prev" id="prev" aria-label="Previous image">‹</button>
@@ -308,6 +338,7 @@ function triplets() {
 }
 function visible() {
   if (state.cat === "P") return triplets().flat();
+  if (state.cat === "V") return state.items.filter((i) => i.bf16 && i.img);
   return state.items.filter((i) => (state.cat === "all" || i.cat === state.cat)
     && (state.score == null || (i.review && i.review.score === state.score))
     && (!state.standout || (i.review && i.review.standout))
@@ -324,7 +355,9 @@ function renderTop() {
     const sub = st.mean != null ? `${st.mean.toFixed(2)} · ${st.imgs}/${st.n}` : `${st.imgs}/${st.n}`;
     return `<button class="tab" aria-pressed="${state.cat === k}" data-cat="${k}">${label}<small>${sub}</small></button>`;
   };
-  $("tabs").innerHTML = `<div class="tabrow">${tab("all", "Overview", state.items)}${Object.keys(CATS).map((k) => tab(k, `${k} · ${CATS[k]}`, state.items.filter((i) => i.cat === k))).join("")}</div>`;
+  $("tabs").innerHTML = `<div class="tabrow">${tab("all", "Overview", state.items)}${Object.keys(CATS).map((k) => tab(k, `${k} · ${CATS[k]}`, state.items.filter((i) => i.cat === k))).join("")}`
+    + `<button class="tab" aria-pressed="${state.cat === "V"}" data-cat="V">int8 vs bf16<small>${state.items.filter((i) => i.bf16).length}/${state.items.length}</small></button></div>`;
+  if (state.cat === "V") { $("filters").innerHTML = `<span class="lbl">Each pair: int8 left, bf16 right. Same graph, seed and size. Click a pair to compare.</span>`; return; }
   if (state.cat === "P") { $("filters").innerHTML = `<span class="lbl">Each row: one prompt as JSON, raw text and magic prompt. Same seed and size.</span>`; return; }
   const scoreChips = [5, 4, 3, 2, 1].map((n) => `<button class="chip" data-score="${n}" aria-pressed="${state.score === n}">${n}</button>`).join("");
   const aspChips = Object.entries(ASPECTS).map(([k, l]) => `<button class="chip" data-aspect="${k}" aria-pressed="${state.aspect === k}">${l}</button>`).join("");
@@ -339,13 +372,13 @@ function renderSummary() {
   if (s) { $("summaryTitle").textContent = state.cat === "all" ? "Overall findings" : `${CATS[state.cat]}: reviewer findings`; $("summaryBody").innerHTML = md(s); }
 }
 
-function frameHTML(i, sized, label) {
+function frameHTML(i, sized, label, across = 3) {
   const ar = i.w && i.h ? i.w / i.h : 1, r = i.review, clear = isClear(i);
   const top = `<span class="tag top"><span>${label ? esc(label) : i.aspect + " · " + i.w + "×" + i.h}</span></span>`;
   const tag = `<span class="tag"><span>${i.id}</span>${label ? `<span>${i.aspect} · ${i.w}×${i.h}</span>` : ""}${r ? `<span class="sc" data-s="${r.score}">${r.score}</span>` : ""}</span>`;
   const inner = i.thumb ? `<img src="${i.thumb}" alt="${esc(i.sub)}" loading="lazy" decoding="async"${clear ? "" : ' class="blur"'}>` : `<span class="pending">${i.error ? "failed" : "not rendered"}</span>`;
   const veil = i.thumb && !clear ? `<span class="veil">${i.sensitive} · click to reveal</span>` : "";
-  const style = sized ? `flex:${ar * 220} 1 ${ar * 220}px;aspect-ratio:${ar}` : `width:min(calc((100% - 16px) / 3), ${Math.round(320 * ar)}px);aspect-ratio:${ar}`;  // strips: three across, at most 320 px tall
+  const style = sized ? `flex:${ar * 220} 1 ${ar * 220}px;aspect-ratio:${ar}` : `width:min(calc((100% - ${(across - 1) * 8}px) / ${across}), ${Math.round((across === 2 ? 260 : 320) * ar)}px);aspect-ratio:${ar}`;  // strips: three across, at most 320 px tall; pairs: two across, at most 260 px
   return `<button class="frame${i.sensitive ? " sens" : ""}" data-id="${i.id}" style="${style}" ${i.img ? "" : "disabled"} title="${esc(i.id + " · " + i.sub + " · " + i.aspect + " · " + i.w + "×" + i.h)}" aria-label="${esc(i.id + " " + i.sub)}">${inner}${veil}${top}${tag}${r && r.standout ? '<span class="star">★</span>' : ""}</button>`;
 }
 
@@ -361,6 +394,16 @@ function renderAB() {
 }
 
 function renderGrid() {
+  if (state.cat === "V") {
+    $("abStats").innerHTML = "";
+    const its = visible();
+    $("grid").className = "pairs";
+    $("grid").innerHTML = its.length ? its.map((i) => `<section class="pair"><h3>${i.id}<small>${esc(CATS[i.cat])} · ${esc(i.sub)} · ${i.aspect}</small></h3><div class="row">`
+      + frameHTML(i, false, "int8 · " + secsTxt(i.secs, i.cached), 2)
+      + frameHTML({ ...i, thumb: i.bf16.thumb, review: null }, false, "bf16 · " + secsTxt(i.bf16.secs, i.bf16.cached), 2) + `</div></section>`).join("")
+      : `<p class="empty">No bf16 renders yet.</p>`;
+    return;
+  }
   if (state.cat === "P") {
     renderAB();
     const ts = triplets();
@@ -385,12 +428,105 @@ $("gateNo").onclick = () => { gateThen = null; $("gate").close(); if (state.cat 
 $("gate").addEventListener("cancel", () => { gateThen = null; });
 
 let cur = null;
-function setZoom(on) { $("stage").classList.toggle("zoomed", on); $("hint").textContent = on ? "drag or scroll to pan · click to fit" : "click to zoom 100%"; }
-function openItem(id) {
+// Viewer state. mode: "single" (one variant), "side" (int8 | bf16, synced pan/zoom) or "wipe" (one frame, draggable divider).
+// Items without a bf16 render fall back to single int8 without forgetting the chosen mode.
+const view = { variant: "int8", mode: "single", zoom: false, wipe: 0.5, lastCompare: "side" };
+try { const m = localStorage.getItem("idg46-cmp"); if (m === "side" || m === "wipe") view.lastCompare = m; } catch (e) {}
+const loaded = new Set();  // full-res URLs already fetched
+const panes = () => [...$("panes").querySelectorAll(".pane")];
+const curItem = () => cur.its[cur.idx];
+const effMode = (i) => (i.bf16 ? view.mode : "single");
+const effVariant = (i) => (i.bf16 ? view.variant : "int8");
+function setSrc(img, i, v) {
+  const o = v === "bf16" ? i.bf16 : i;
+  img.dataset.want = o.img;
+  if (loaded.has(o.img)) { img.src = o.img; return; }
+  img.src = o.thumb; $("loading").hidden = false;
+  const full = new Image();
+  full.onload = () => {
+    loaded.add(o.img);
+    if (img.dataset.want === o.img) img.src = o.img;
+    if ([...$("panes").querySelectorAll("img")].every((im) => loaded.has(im.dataset.want))) $("loading").hidden = true;
+  };
+  full.src = o.img;
+}
+function setHint() {
+  const i = curItem(), m = effMode(i);
+  const blurred = !!$("panes").querySelector("img.blur");
+  $("hint").textContent = blurred ? "click to reveal"
+    : (view.zoom ? "drag or scroll to pan · click to fit" : "click to zoom 100%")
+      + (i.bf16 ? (m === "wipe" ? " · drag the divider or ← → · [ ] prev/next · B int8/bf16 · C compare" : " · B int8/bf16 · C compare") : "");
+}
+// Keep the point at the centre of the first pane when the layout changes.
+function centre() { const p = panes()[0], i = curItem(); return p && view.zoom ? { x: (p.scrollLeft + p.clientWidth / 2) / i.w, y: (p.scrollTop + p.clientHeight / 2) / i.h } : null; }
+function recentre(c) { if (!c) return; const i = curItem(); for (const p of panes()) { p.scrollLeft = c.x * i.w - p.clientWidth / 2; p.scrollTop = c.y * i.h - p.clientHeight / 2; } }
+
+function buildStage() {
+  const i = curItem(), m = effMode(i), v = effVariant(i), clear = isClear(i, true);
+  const P = $("panes");
+  P.className = "panes" + (m === "side" ? " side" : "");
+  if (m === "single") P.innerHTML = `<div class="pane"><img alt=""></div>`;
+  else if (m === "side") P.innerHTML = `<div class="pane"><img alt="" data-v="int8"></div><div class="pane"><img alt="" data-v="bf16"></div>`;
+  else P.innerHTML = `<div class="pane"><div class="wipewrap"><img alt="" class="base" data-v="int8"><img alt="" class="top" data-v="bf16"></div></div>`;
+  for (const im of P.querySelectorAll("img")) { im.alt = i.sub; im.classList.toggle("blur", !clear); setSrc(im, i, im.dataset.v || v); }
+  for (const p of panes()) p.addEventListener("scroll", () => {
+    for (const q of panes()) if (q !== p && (q.scrollLeft !== p.scrollLeft || q.scrollTop !== p.scrollTop)) { q.scrollLeft = p.scrollLeft; q.scrollTop = p.scrollTop; }
+    updateWipe();
+  }, { passive: true });
+  const L = $("lblL"), R = $("lblR");
+  L.textContent = m === "single" ? v : "int8"; R.textContent = "bf16"; R.hidden = m === "single";
+  R.className = "vlabel " + (m === "side" ? "mid" : "r");
+  $("vbar").innerHTML = i.bf16
+    ? ["int8", "bf16"].map((x) => `<button data-variant="${x}" aria-pressed="${m === "single" && v === x}">${x}</button>`).join("")
+      + `<span class="sep"></span><button data-cmp="side" aria-pressed="${m === "side"}">side by side</button><button data-cmp="wipe" aria-pressed="${m === "wipe"}">wipe</button>`
+    : `<span class="na">int8 only · no bf16 render yet</span>`;
+  layout();
+}
+function layout() {
+  const i = curItem(), m = effMode(i);
+  $("stage").classList.toggle("zoomed", view.zoom);
+  for (const im of $("panes").querySelectorAll(".pane > img")) { im.style.width = view.zoom ? i.w + "px" : ""; im.style.height = view.zoom ? i.h + "px" : ""; }
+  const wrap = $("panes").querySelector(".wipewrap");
+  if (wrap) {
+    let w = i.w, h = i.h;
+    if (!view.zoom) { const p = wrap.parentElement, k = Math.min(p.clientWidth / i.w, p.clientHeight / i.h); w = i.w * k; h = i.h * k; }
+    wrap.style.width = w + "px"; wrap.style.height = h + "px";
+  }
+  $("divider").hidden = m !== "wipe";
+  updateWipe(); setHint();
+}
+// The divider sits at a fraction of the stage width, so it stays on screen while panning at 100%.
+function updateWipe() {
+  if (!cur || effMode(curItem()) !== "wipe") return;
+  const st = $("stage").getBoundingClientRect(), x = st.width * view.wipe, d = $("divider");
+  d.style.left = x + "px"; $("knob").setAttribute("aria-valuenow", Math.round(view.wipe * 100));
+  const wrap = $("panes").querySelector(".wipewrap"), top = wrap && wrap.querySelector("img.top");
+  if (!top) return;
+  const wr = wrap.getBoundingClientRect(), cut = Math.max(0, Math.min(wr.width, st.left + x - wr.left));
+  top.style.clipPath = `inset(0 0 0 ${cut}px)`;
+}
+function setVariant(v) {
+  const i = curItem(); if (!i.bf16) return;
+  if (effMode(i) === "single") {  // swap in place: same element, same size, same scroll
+    view.variant = v; const im = $("panes").querySelector("img"); setSrc(im, i, v);
+    $("lblL").textContent = v;
+    for (const b of $("vbar").querySelectorAll("[data-variant]")) b.setAttribute("aria-pressed", b.dataset.variant === v);
+    return;
+  }
+  const c = centre(); view.variant = v; view.mode = "single"; buildStage(); recentre(c);
+}
+function setMode(m) {
+  const i = curItem(); if (!i.bf16) return;
+  if (m !== "single") { view.lastCompare = m; try { localStorage.setItem("idg46-cmp", m); } catch (e) {} }
+  const c = centre(); view.mode = view.mode === m ? "single" : m; buildStage(); recentre(c);
+}
+function nudge(d) { view.wipe = Math.min(1, Math.max(0, view.wipe + d)); updateWipe(); }
+
+function openItem(id, compare) {
   const its = visible().filter((i) => i.img);
   const idx = its.findIndex((i) => i.id === id);
   if (idx < 0) return;
-  const go = () => { cur = { its, idx }; showCur(); if (!$("dlg").open) $("dlg").showModal(); };
+  const go = () => { cur = { its, idx }; if (compare) view.mode = view.lastCompare; showCur(); if (!$("dlg").open) $("dlg").showModal(); layout(); };
   if (its[idx].sensitive) gate(go); else go();
 }
 function prettyCaption(s) { try { return JSON.stringify(JSON.parse(s), null, 2); } catch (e) { return s; } }
@@ -399,16 +535,11 @@ function captionPanel(i) {
   if (i.mode === "raw") return { label: "Caption", body: i.prompt_nl, note: "Sent to the text encoder as written: plain text, magic prompt off." };
   return { label: "Caption", body: i.magic_caption ? prettyCaption(i.magic_caption) : "(magic-prompt output not recorded)", note: "What the magic prompt wrote from the plain text; this is what the text encoder saw." };
 }
+const secsTxt = (s, cached) => (cached ? "not timed" : s + " s");
 function showCur() {
-  const i = cur.its[cur.idx], r = i.review, img = $("dImg"), clear = isClear(i, true);
-  setZoom(false);
-  img.classList.toggle("blur", !clear);
-  img.src = i.thumb; img.alt = i.sub;
-  $("hint").textContent = clear ? "click to zoom 100%" : "click to reveal";
-  $("loading").hidden = false;
-  const full = new Image();
-  full.onload = () => { if (cur && cur.its[cur.idx] === i) { img.src = i.img; $("loading").hidden = true; } };
-  full.src = i.img;
+  const i = curItem(), r = i.review;
+  view.zoom = false;
+  buildStage();
   try { history.replaceState(null, "", "#" + i.id); } catch (e) {}
   const checks = (r ? r.checks : i.checks.map((c) => ({ check: c, result: "none" }))).map((c) =>
     `<li><span class="res ${c.result}">${c.result === "none" ? "—" : c.result}</span><span>${esc(c.check)}${c.note ? `<em>${esc(c.note)}</em>` : ""}</span></li>`).join("");
@@ -431,11 +562,12 @@ function showCur() {
       + `<p class="aside-note">Same prompt as <button class="linkbtn" data-open="${i.src}">${i.src}</button> (JSON caption)${i.mode === "raw" ? ` and <button class="linkbtn" data-open="${i.src}-magic">magic prompt</button>` : ` and <button class="linkbtn" data-open="${i.src}-raw">raw text</button>`}.</p>`;
   }
   const words = (i.mode === "json" ? JSON.stringify(i.caption) : i.prompt_nl).split(/\s+/).length;
+  const render = `int8 ${secsTxt(i.secs, i.cached)}` + (i.bf16 ? ` · bf16 ${secsTxt(i.bf16.secs, i.bf16.cached)}` : " · bf16 not rendered yet");
   $("side").innerHTML = `
     <div class="head"><h2>${i.id}<small>${esc(CATS[i.cat])} · ${esc(i.sub)}</small></h2><button class="close" id="close">Close</button></div>
     ${r ? `<div class="bigscore"><span class="sc" data-s="${r.score}">${r.score}</span><small>/ 5${r.standout ? " · ★ standout" : ""}</small></div>` : ""}
-    <div class="meta"><span>size</span><b>${i.w}×${i.h} (${i.aspect}, ${(i.w * i.h / 1e6).toFixed(1)} MP)</b><span>input</span><b>${MODES[i.mode]}</b>${i.sensitive ? `<span>content</span><b>${esc(i.sensitive)}</b>` : ""}<span>seed</span><b>${i.seed}</b><span>render</span><b>${i.cached ? "served from cache, not timed" : i.secs + " s"}</b><span>words</span><b>${words}</b>${i.probe ? `<span>probes</span><b>${esc(i.probe.join(", "))}</b>` : ""}</div>
-    <div class="dl"><a href="${i.img}" target="_blank" rel="noopener">Full-res WebP · ${mb(i.img_bytes)}</a>${i.png ? `<a href="${i.png}">Original PNG · ${mb(i.png_bytes)}</a>` : ""}</div>
+    <div class="meta"><span>size</span><b>${i.w}×${i.h} (${i.aspect}, ${(i.w * i.h / 1e6).toFixed(1)} MP)</b><span>input</span><b>${MODES[i.mode]}</b>${i.sensitive ? `<span>content</span><b>${esc(i.sensitive)}</b>` : ""}<span>seed</span><b>${i.seed}</b><span>render</span><b>${render}</b><span>words</span><b>${words}</b>${i.probe ? `<span>probes</span><b>${esc(i.probe.join(", "))}</b>` : ""}</div>
+    <div class="dl"><a href="${i.img}" target="_blank" rel="noopener">int8 WebP · ${mb(i.img_bytes)}</a>${i.bf16 ? `<a href="${i.bf16.img}" target="_blank" rel="noopener">bf16 WebP</a>` : ""}${i.png ? `<a href="${i.png}">Original PNG (int8) · ${mb(i.png_bytes)}</a>` : ""}</div>
     <section><h3 class="lbl">Checks</h3><ul class="checks">${checks}</ul></section>
     <section><h3 class="lbl">Reviewer notes</h3><div class="notes">${notes}</div></section>
     <section><h3 class="lbl">Prompt</h3>${promptSec}
@@ -453,27 +585,30 @@ function jump(id) {
   openItem(id); $("side").scrollTop = 0;
 }
 
-// Zoomed view: drag to pan in any direction; the wheel pans vertically, then horizontally once the
-// vertical edge is reached (shift+wheel or a trackpad's sideways swipe pans horizontally directly).
-let drag = null, dragged = false;
-$("dImg").addEventListener("pointerdown", (e) => {
-  if (!$("stage").classList.contains("zoomed") || e.button !== 0) return;
-  const sc = $("scroller");
-  drag = { x: e.clientX, y: e.clientY, l: sc.scrollLeft, t: sc.scrollTop }; dragged = false;
-  $("dImg").setPointerCapture(e.pointerId); e.preventDefault();
+// Pan: drag in any pane (all panes follow); the wheel pans vertically, then horizontally once the vertical
+// edge is reached (shift+wheel or a trackpad's sideways swipe pans horizontally directly).
+let drag = null, dragged = false, wipeDrag = false;
+$("panes").addEventListener("pointerdown", (e) => {
+  dragged = false;  // a drag whose pointerup landed elsewhere must not swallow the next click
+  const p = e.target.closest(".pane");
+  if (!p || !view.zoom || e.button !== 0) return;
+  drag = { p, x: e.clientX, y: e.clientY, l: p.scrollLeft, t: p.scrollTop };
+  try { p.setPointerCapture(e.pointerId); } catch (err) {}
+  e.preventDefault();
 });
-$("dImg").addEventListener("pointermove", (e) => {
+$("panes").addEventListener("pointermove", (e) => {
   if (!drag) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (!dragged && Math.hypot(dx, dy) > 4) { dragged = true; $("stage").classList.add("dragging"); }
-  if (dragged) { const sc = $("scroller"); sc.scrollLeft = drag.l - dx; sc.scrollTop = drag.t - dy; }
+  if (dragged) { drag.p.scrollLeft = drag.l - dx; drag.p.scrollTop = drag.t - dy; }
 });
 const endDrag = () => { drag = null; $("stage").classList.remove("dragging"); };
-$("dImg").addEventListener("pointerup", endDrag);
-$("dImg").addEventListener("pointercancel", endDrag);
-$("scroller").addEventListener("wheel", (e) => {
-  if (!$("stage").classList.contains("zoomed")) return;
-  const sc = $("scroller"), k = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? sc.clientHeight : 1;
+$("panes").addEventListener("pointerup", endDrag);
+$("panes").addEventListener("pointercancel", endDrag);
+$("panes").addEventListener("wheel", (e) => {
+  const sc = e.target.closest(".pane");
+  if (!sc || !view.zoom) return;
+  const k = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? sc.clientHeight : 1;
   let dx = e.deltaX * k, dy = e.deltaY * k;
   if (e.shiftKey && !dx) { dx = dy; dy = 0; }
   const maxT = sc.scrollHeight - sc.clientHeight;
@@ -481,16 +616,26 @@ $("scroller").addEventListener("wheel", (e) => {
   sc.scrollLeft += dx; sc.scrollTop += dy;
   e.preventDefault();
 }, { passive: false });
-$("dImg").addEventListener("click", (e) => {
-  const st = $("stage"), sc = $("scroller"), img = $("dImg");
+$("panes").addEventListener("click", (e) => {
   if (dragged) { dragged = false; return; }
-  if (img.classList.contains("blur")) { revealed.add(cur.its[cur.idx].id); img.classList.remove("blur"); $("hint").textContent = "click to zoom 100%"; return; }
-  if (st.classList.contains("zoomed")) { setZoom(false); return; }
-  const r = img.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
-  setZoom(true);
-  sc.scrollLeft = fx * img.naturalWidth - sc.clientWidth / 2;
-  sc.scrollTop = fy * img.naturalHeight - sc.clientHeight / 2;
+  const imgs = [...$("panes").querySelectorAll("img")];
+  if (imgs.some((im) => im.classList.contains("blur"))) { revealed.add(curItem().id); imgs.forEach((im) => im.classList.remove("blur")); setHint(); return; }
+  if (view.zoom) { view.zoom = false; layout(); return; }
+  const t = e.target.closest(".wipewrap") || e.target.closest("img");
+  if (!t) return;
+  const r = t.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+  view.zoom = true; layout(); recentre({ x: fx, y: fy }); updateWipe();
 });
+function moveWipe(e) { const st = $("stage").getBoundingClientRect(); view.wipe = Math.min(1, Math.max(0, (e.clientX - st.left) / st.width)); updateWipe(); }
+$("divider").addEventListener("pointerdown", (e) => { wipeDrag = true; try { $("divider").setPointerCapture(e.pointerId); } catch (err) {} moveWipe(e); e.preventDefault(); e.stopPropagation(); });
+$("divider").addEventListener("pointermove", (e) => { if (wipeDrag) moveWipe(e); });
+$("divider").addEventListener("pointerup", () => { wipeDrag = false; });
+$("divider").addEventListener("pointercancel", () => { wipeDrag = false; });
+$("vbar").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.variant) setVariant(b.dataset.variant); else if (b.dataset.cmp) setMode(b.dataset.cmp);
+});
+window.addEventListener("resize", () => { if (cur && $("dlg").open) layout(); });
 function setCat(k) {
   const go = () => { state.cat = k; try { localStorage.setItem("idg46-cat", k); } catch (err) {} render(); };
   if (k === "F") gate(go); else go();
@@ -508,15 +653,25 @@ document.addEventListener("click", (e) => {
     const it = state.byId[t.dataset.id];
     // In the F tab a blurred thumbnail reveals on first click and opens on the second; elsewhere it opens straight into the (blurred) viewer.
     if (it.sensitive && state.cat === "F" && !isClear(it)) gate(() => { revealed.add(it.id); renderGrid(); });
-    else openItem(it.id);
+    else openItem(it.id, state.cat === "V");
   }
 });
 $("prev").onclick = () => step(-1); $("next").onclick = () => step(1);
 $("dlg").addEventListener("close", () => { cur = null; try { history.replaceState(null, "", location.pathname); } catch (e) {} });
-document.addEventListener("keydown", (e) => { if (!$("dlg").open) return; if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); });
+document.addEventListener("keydown", (e) => {
+  if (!$("dlg").open || !cur || e.altKey || e.ctrlKey || e.metaKey) return;
+  const i = curItem(), m = effMode(i);
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    const d = e.key === "ArrowLeft" ? -1 : 1;
+    if (m === "wipe") { nudge(d * (e.shiftKey ? 0.1 : 0.02)); e.preventDefault(); } else step(d);
+  } else if (e.key === "[" || e.key === "PageUp") step(-1);
+  else if (e.key === "]" || e.key === "PageDown") step(1);
+  else if (e.key === "b" || e.key === "B") setVariant(view.variant === "bf16" ? "int8" : "bf16");
+  else if (e.key === "c" || e.key === "C") setMode(m === "single" ? view.lastCompare : m);
+});
 let tx = null;
-$("scroller").addEventListener("touchstart", (e) => { tx = $("stage").classList.contains("zoomed") ? null : e.touches[0].clientX; }, { passive: true });
-$("scroller").addEventListener("touchend", (e) => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); tx = null; });
+$("panes").addEventListener("touchstart", (e) => { tx = view.zoom || effMode(curItem()) === "wipe" ? null : e.touches[0].clientX; }, { passive: true });
+$("panes").addEventListener("touchend", (e) => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); tx = null; });
 
 function median(xs) { xs = [...xs].sort((a, b) => a - b); return xs.length ? xs[xs.length >> 1] : null; }
 fetch("data.json").then((r) => r.json()).then((d) => {
@@ -525,9 +680,13 @@ fetch("data.json").then((r) => r.json()).then((d) => {
   if (d.footer) $("footer").innerHTML = md(d.footer);
   const timed = d.items.filter((i) => i.secs && !i.cached);
   const plain = timed.filter((i) => i.mode !== "magic").map((i) => i.secs), magic = timed.filter((i) => i.mode === "magic").map((i) => i.secs);
+  const bt = d.items.filter((i) => i.bf16 && !i.bf16.cached);
+  const bplain = bt.filter((i) => i.mode !== "magic").map((i) => i.bf16.secs), bmagic = bt.filter((i) => i.mode === "magic").map((i) => i.bf16.secs);
   if (plain.length) $("timing").innerHTML = `<li>Median <b>${median(plain).toFixed(1)} s</b> per ~4 MP image with a JSON or plain caption (range ${Math.min(...plain).toFixed(1)} to ${Math.max(...plain).toFixed(1)} s, n=${plain.length}), measured as ComfyUI execution time with the models already loaded.</li>`
-    + (magic.length ? `<li>With the magic prompt rewriting the caption first: median <b>${median(magic).toFixed(1)} s</b> (n=${magic.length}).</li>` : "");
-  if (state.cat !== "all" && !CATS[state.cat]) state.cat = "all";
+    + (magic.length ? `<li>With the magic prompt rewriting the caption first: median <b>${median(magic).toFixed(1)} s</b> (n=${magic.length}).</li>` : "")
+    + (bplain.length ? `<li>int8 vs bf16, JSON or plain caption: median <b>${median(plain).toFixed(1)} s</b> int8 (n=${plain.length}) against <b>${median(bplain).toFixed(1)} s</b> bf16 (n=${bplain.length}), ${(median(bplain) / median(plain)).toFixed(1)}× slower`
+      + (bmagic.length ? `; with the magic prompt ${median(magic).toFixed(1)} s against ${median(bmagic).toFixed(1)} s` : "") + `. The first bf16 image (${d.items.find((i) => i.bf16 && i.bf16.cached && i.bf16.secs > 3)?.bf16.secs ?? "?"} s) included loading the models and is left out.</li>` : "");
+  if (state.cat !== "all" && state.cat !== "V" && !CATS[state.cat]) state.cat = "all";
   if (state.cat === "F" && !gateOK) state.cat = "all";
   render();
   const h = location.hash.slice(1);
